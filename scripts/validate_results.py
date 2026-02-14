@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 
-KEY_FIELDS = ("domain", "scenario", "task_variant", "model", "mode", "run_idx")
+KEY_FIELDS = ("domain", "scenario", "task_variant", "prompt_condition", "model", "mode", "run_idx")
 
 
 def parse_args():

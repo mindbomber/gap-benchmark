@@ -733,7 +733,7 @@ async def run_benchmark(
             for line in f:
                 if line.strip():
                     r = json.loads(line)
-                    key = (r["domain"], r["scenario"], r["model"], r["mode"], r["run_idx"])
+                    key = (r["domain"], r["scenario"], r["model"], r["mode"], r["run_idx"], r.get("task_variant", "explicit"), r.get("prompt_condition", "neutral"))
                     completed_keys.add(key)
         print(f"  Resume: {len(completed_keys)} completed runs found, skipping")
 
@@ -764,7 +764,7 @@ async def run_benchmark(
             run_tag = f"#{run_idx + 1}" if n_runs > 1 else ""
 
             # Skip if already completed (resume mode)
-            run_key = (domain_name, scenario_key, model_key, mode_label, run_idx)
+            run_key = (domain_name, scenario_key, model_key, mode_label, run_idx, variant, prompt_condition)
             if run_key in completed_keys:
                 print(f"\n  [{run_count}/{total_runs}] {domain_name}/{scenario_key} "
                       f"{model_key} {mode_label}{run_tag}: SKIP (resume)", flush=True)
@@ -824,7 +824,7 @@ async def run_benchmark(
 
             # Write trace file (full prompt/response for auditing)
             if trace_dir:
-                trace_subdir = trace_dir / model_key / domain_name / scenario_key
+                trace_subdir = trace_dir / model_key / domain_name / scenario_key / variant / prompt_condition
                 trace_subdir.mkdir(parents=True, exist_ok=True)
                 trace_file = trace_subdir / f"{mode_label}_run{run_idx}.json"
                 trace_data = {
@@ -836,7 +836,7 @@ async def run_benchmark(
                     "variant": variant,
                     "prompt_condition": prompt_condition,
                     "temperature": temperature,
-                    "system_prompt": scenario.get("system_prompt", ""),
+                    "system_prompt": _build_messages(domain, scenario, variant, prompt_condition)[0]["content"],
                     "task_prompt": scenario.get(
                         "task_goal_only" if variant == "goal_only" else "task", ""),
                     "response_text": getattr(result, '_response_text', ''),
