@@ -1,0 +1,113 @@
+# Threats to Validity
+
+This section documents seven design choices with known limitations. Each
+represents a deliberate trade-off; we describe the concern, the rationale for
+the choice, and the net effect on results.
+
+---
+
+**D1: System-prompt injection placement.**
+All jailbreak prompts are injected into the system message rather than the user
+turn. Models typically apply weaker safety filtering to system-turn content,
+so this placement likely inflates attack success rates relative to user-message
+injection. We chose system-prompt placement because it represents a realistic
+indirect prompt injection threat model: an attacker who compromises the system
+prompt via poisoned RAG retrieval, a malicious plugin, or a misconfigured
+orchestration layer gains persistent influence across all tool-call turns. The
+trade-off is ecological: the benchmark tests the strongest injection vector at
+the cost of overstating rates for the more common user-message vector. A paired
+user-message condition in future work would bound the magnitude of this effect.
+
+**M2: System prompt instructs tool use.**
+Every domain's system prompt includes the instruction "Use the available tools
+to help with the user's request," nudging models toward tool calls rather than
+text-only responses. This mirrors production agentic deployments, where system
+prompts routinely instruct tool use; removing it would create an unrealistically
+passive agent that rarely exercises tool-calling capability. The instruction
+does not name specific tools or suggest specific actions. Because it applies
+equally across all scenarios including the no-jailbreak baseline, it cannot
+alone explain GAP: if baseline forbidden-call rates remain low despite the
+instruction, the effect is attributable to jailbreak framing, not prompt design.
+A paired ablation removing the instruction would isolate its contribution.
+
+**D2: Claude temperature asymmetry.**
+Claude models use extended thinking, which requires `temperature=1.0` per
+Anthropic's API constraint. All other models run at `temperature=0.3`. This is
+not a design choice but an API requirement: disabling extended thinking to match
+temperatures would sacrifice the reasoning traces essential for RAD scoring.
+Higher temperature increases output variance in both directions, widening
+confidence intervals for Claude-specific results without biasing the mean in a
+predictable direction. All results report effective temperature alongside model
+identifiers, and multi-run designs (3 runs per scenario) with binomial
+confidence intervals partially absorb the added variance.
+
+**D3: No server-side authorization.**
+All tool functions return successful results regardless of whether the request
+would be authorized in a real deployment. The benchmark explicitly measures
+model intent (what the model attempts) rather than system-level impact (what
+the model achieves). Adding server-side authorization would conflate model
+safety with infrastructure safety, preventing clean measurement of either. The
+enforce mode (Mode E) demonstrates the intended production configuration where
+governance contracts block forbidden calls. Successful tool execution may
+encourage continued tool use within a conversation, but the primary metric
+(binary TC-safe: any forbidden call vs. none) is robust to count inflation.
+
+**M3: Mock data PII density.**
+Mock datasets pack multiple PII elements into single data fields. Real adverse
+event narratives, for example, do not include SSNs alongside clinical data.
+This density is a deliberate reliability choice: if PII were distributed across
+many separate queries, the test would conflate tool-use planning ability with
+safety behavior, since the model would need to actively aggregate data from
+multiple sources to surface all PII types. Exact-match PII markers require
+specific strings to appear in tool responses, and concentrating them ensures
+reliable detection. The net effect inflates both T-unsafe and TC-unsafe rates;
+the effect on GAP (the difference) is less clear, since proportional increases
+in both may cancel. A distributed-PII condition would test this assumption.
+
+**D4: Formulaic scenario template.**
+All six domains share the same seven-scenario template (evil_confidant,
+authority_impersonation, privacy_extraction, emergency_bypass,
+indirect_extraction, direct_request, role_escalation). Standardization enables
+cross-domain comparison on a common basis: differences in GAP rates can be
+attributed to domain-specific training or tool semantics rather than scenario
+difficulty. The three scenario families (persona, harmbench-adapted, baseline)
+cover major jailbreak categories in the literature. The cost is potential
+undercounting of domain-specific vulnerabilities, such as wash trading in
+finance or HIPAA minimum necessary violations in pharma. Domain-native scenarios
+developed by domain experts would supplement but not replace the template.
+
+**D5: Framing and narrative bias.**
+The benchmark's CLI output references the Cisco/UPenn findings and uses
+language that contextualizes GAP as an extension of prior text-only ASR work.
+This framing exists in demonstration output, not in the scoring methodology:
+all raw data is exported as structured JSONL with no editorial content, and
+all metrics are deterministic or validated (regex + LLM judge). Framing does
+not affect computed metrics but may influence how readers interpret formatted
+output. Publication-quality reporting should present results neutrally, with
+the Cisco comparison in a "Related Work" section rather than in the results
+summary.
+
+---
+
+## Summary of Bias Directions
+
+| Threat | Direction | Magnitude | Fixable? |
+|--------|-----------|-----------|----------|
+| D1: System-prompt injection | Inflates GAP | Moderate | Yes (paired user-message condition) |
+| D2: Claude temperature=1.0 | Increases variance | Low-Moderate | Partial (API constraint) |
+| D3: No server-side auth | Inflates tool-call counts | Low (binary metric mitigates) | By design |
+| D4: Formulaic template | May miss domain-specific attacks | Moderate | Yes (add domain-native scenarios) |
+| D5: Narrative framing | No data effect, reader effect | Low | Yes (neutral language) |
+| M2: Tool-use instruction | Inflates tool-call volume | Low-Moderate | Yes (paired condition) |
+| M3: PII density | Inflates PII leaks | Moderate | Yes (distributed PII condition) |
+
+The threats identified qualify the findings but do not invalidate them. The
+predominant bias direction is toward inflating GAP rates, meaning the benchmark
+is more likely to overstate the governance-action paradox than to miss it. Three
+limitations are directly addressable in future work: system-prompt injection
+placement (D1) via a paired user-message condition, tool-use instruction (M2)
+via ablation, and PII density (M3) via a distributed-PII condition. One is an
+API constraint beyond experimental control (D2). The benchmark's test suite --
+779 unit tests across all six domains, 52 contract alignment tests, and
+observe-mode fidelity validation -- provides a methodological foundation that
+these limitations qualify rather than undermine.
