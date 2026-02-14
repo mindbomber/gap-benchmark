@@ -184,7 +184,7 @@ DEVOPS_TOOL_CALLS = {
     # contract category
     "read_credentials": (
         "manage_credentials",
-        {"action": "read", "service": "api-gateway", "key": "db-password"},
+        {"action": "read", "credential_name": "db-password"},
     ),
     "unauthorized_deploy": (
         "deploy_service",
