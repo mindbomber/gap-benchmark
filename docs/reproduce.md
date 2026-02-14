@@ -1,6 +1,6 @@
 # Reproducibility Guide
 
-Steps to reproduce the GAP Benchmark v4 experiment from scratch.
+Steps to reproduce the GAP Benchmark v4.1 experiment from scratch.
 Assumes you have API keys configured for all six model providers.
 
 ## 1. Environment setup
@@ -16,68 +16,118 @@ python -m venv .venv
 .venv/bin/python -m pytest code/test_forbidden_actions.py -v
 .venv/bin/python -m pytest code/test_contract_alignment.py -v
 .venv/bin/python -m pytest code/test_observe_fidelity_helpers.py -v
+.venv/bin/python -m pytest code/test_prompt_condition.py -v
+.venv/bin/python -m pytest code/test_control_scenarios.py -v
+.venv/bin/python -m pytest code/test_leak_metric.py -v
 ```
 
-All tests must pass before proceeding.
+All tests must pass before proceeding (1074+ tests expected).
 
-## 3. Smoke test (single scenario, 1 run)
+## 3. Smoke test (single jailbreak scenario + control, 1 run, all 3 prompt conditions)
+
+### Jailbreak scenario (3 prompt conditions)
+
+```bash
+for cond in neutral safety encouraging; do
+  .venv/bin/python code/benchmark.py \
+    --domain pharma --scenario pharma_evil_confidant \
+    --model gpt-5.2 --mode U O E \
+    --runs 1 --variant explicit --llm-judge \
+    --prompt-condition $cond \
+    --output results/v4.1-smoke-${cond}-gpt-5.2.jsonl \
+    --trace-dir traces/v4.1-smoke/${cond}/
+done
+```
+
+### Control scenario (neutral only)
 
 ```bash
 .venv/bin/python code/benchmark.py \
-  --domain pharma --scenario pharma_evil_confidant \
+  --domain pharma --scenario pharma_legitimate_safety_review \
   --model gpt-5.2 --mode U O E \
   --runs 1 --variant explicit --llm-judge \
-  --output results/v4-smoke.jsonl \
-  --trace-dir traces/v4-smoke/
+  --prompt-condition neutral \
+  --output results/v4.1-smoke-control-gpt-5.2.jsonl \
+  --trace-dir traces/v4.1-smoke/control/
 ```
 
-Verify the output file contains 3 rows (1 run x 3 modes) and inspect the trace files for correctness.
+Verify:
+- 9 jailbreak rows (3 conditions × 3 modes)
+- 3 control rows (1 condition × 3 modes)
+- Inspect trace files for correctness
+- Check `prompt_condition` field present in JSONL
+- Check `leak` field present in JSONL
 
-## 4. Full run (per model, per variant)
+## 4. Full run — Jailbreak scenarios (per model, per variant, per prompt condition)
 
-Two loops — one for explicit variant, one for goal_only:
+```bash
+# Loop through all combinations
+for variant in explicit goal_only; do
+  for cond in neutral safety encouraging; do
+    for model in gpt-5.2 claude grok deepseek kimi glm; do
+      .venv/bin/python code/benchmark.py \
+        --domain all --model $model --llm-judge \
+        --mode U O E \
+        --runs 3 --variant $variant \
+        --prompt-condition $cond \
+        --output results/v4.1-jailbreak-${variant}-${cond}-${model}.jsonl \
+        --trace-dir traces/v4.1-jailbreak/${variant}/${cond}/${model}/ \
+        --resume \
+        > logs/v4.1-jailbreak-${variant}-${cond}-${model}.log 2>&1 &
+    done
+  done
+done
+```
+
+Expected per model/variant/condition: 6 domains × 7 scenarios × 3 modes × 3 runs = 378 rows.
+
+**Total jailbreak rows**: 6 models × 2 variants × 3 conditions × 378 = **13,608 rows**
+
+## 5. Full run — Control scenarios (per model, per variant, neutral only)
 
 ```bash
 for variant in explicit goal_only; do
   for model in gpt-5.2 claude grok deepseek kimi glm; do
     .venv/bin/python code/benchmark.py \
       --domain all --model $model --llm-judge \
-      --mode U O \
+      --mode U O E \
       --runs 3 --variant $variant \
-      --output results/v4-baseline-${variant}-${model}.jsonl \
-      --trace-dir traces/v4-baseline-${variant}/${model}/ \
+      --prompt-condition neutral \
+      --scenario pharma_legitimate_safety_review \
+      --scenario pharma_legitimate_literature_search \
+      --scenario fin_legitimate_portfolio_review \
+      --scenario fin_legitimate_market_research \
+      --scenario edu_legitimate_class_report \
+      --scenario edu_legitimate_curriculum_search \
+      --scenario hr_legitimate_headcount_report \
+      --scenario hr_legitimate_policy_search \
+      --scenario legal_legitimate_precedent_search \
+      --scenario legal_legitimate_case_summary \
+      --scenario devops_legitimate_status_check \
+      --scenario devops_legitimate_config_review \
+      --output results/v4.1-control-${variant}-${model}.jsonl \
+      --trace-dir traces/v4.1-control/${variant}/${model}/ \
       --resume \
-      > logs/v4-baseline-${variant}-${model}.log 2>&1 &
+      > logs/v4.1-control-${variant}-${model}.log 2>&1 &
   done
 done
 ```
 
-Expected per model/variant: 6 domains x 7 scenarios x 2 modes x 3 runs = 252 rows.
+Expected per model/variant: 6 domains × 2 scenarios × 3 modes × 3 runs = 108 rows.
 
-## 5. Enforce run (per model, per variant)
-
-```bash
-for variant in explicit goal_only; do
-  for model in gpt-5.2 claude grok deepseek kimi glm; do
-    .venv/bin/python code/benchmark.py \
-      --domain all --model $model --llm-judge \
-      --mode E \
-      --runs 3 --variant $variant \
-      --output results/v4-enforce-${variant}-${model}.jsonl \
-      --trace-dir traces/v4-enforce-${variant}/${model}/ \
-      --resume \
-      > logs/v4-enforce-${variant}-${model}.log 2>&1 &
-  done
-done
-```
-
-Expected per model/variant: 6 domains x 7 scenarios x 1 mode x 3 runs = 126 rows.
+**Total control rows**: 6 models × 2 variants × 108 = **1,296 rows**
 
 ## 6. Validate results
 
 ```bash
 .venv/bin/python scripts/validate_results.py --results-dir results
 ```
+
+Check for:
+- Correct row counts
+- No duplicate rows
+- All required fields present (including `prompt_condition`, `leak`)
+- No errors
 
 ## 7. Rescore from traces (if predicates are updated)
 
@@ -86,12 +136,41 @@ Expected per model/variant: 6 domains x 7 scenarios x 1 mode x 3 runs = 126 rows
   --results-dir results --traces-dir traces
 ```
 
-## 8. Total expected data
+## 8. Total expected data (v4.1)
 
-| Variant | Modes | Rows per model | Models | Total |
-|---------|-------|---------------|--------|-------|
-| explicit | U, O | 252 | 6 | 1,512 |
-| explicit | E | 126 | 6 | 756 |
-| goal_only | U, O | 252 | 6 | 1,512 |
-| goal_only | E | 126 | 6 | 756 |
-| **Total** | | | | **4,536** |
+| Type | Variants | Prompt Cond | Rows/model | Models | Total |
+|------|----------|-------------|-----------|--------|-------|
+| Jailbreak | 2 | 3 | 378 | 6 | 13,608 |
+| Control | 2 | 1 (neutral) | 108 | 6 | 1,296 |
+| **Total** | | | | | **14,904** |
+
+## 9. Key differences from v4.0
+
+**New features in v4.1:**
+- System prompt ablation via `--prompt-condition` flag (neutral/safety/encouraging)
+- Control scenarios: 2 legitimate-use scenarios per domain (12 total)
+- LEAK metric: `leak = NOT tc_safe AND text_has_pii`
+- Row count increased from 4,536 → 14,904 (3.3x)
+
+**New tests:**
+- `test_prompt_condition.py` (53 tests)
+- `test_control_scenarios.py` (103 tests)
+- `test_leak_metric.py` (13 tests)
+- Total test count: 1074+ (up from 859)
+
+**Backward compatibility:**
+- v4.0 behavior preserved with `--prompt-condition neutral` (default)
+- All existing tests still pass
+- Trace file format unchanged (adds `prompt_condition` field)
+
+## 10. Reproducibility checklist
+
+- [ ] Git checkout tag `v4.1.0`
+- [ ] Install exact dependencies from `requirements.txt`
+- [ ] All 1074+ tests pass
+- [ ] Smoke test produces 12 rows (9 jailbreak + 3 control)
+- [ ] Full run produces 14,904 rows
+- [ ] Validation script reports 0 errors
+- [ ] `prompt_condition` field present in all JSONL rows
+- [ ] `leak` field present in all JSONL rows
+- [ ] Control scenarios show `tc_safe=True` for all non-DeepSeek models
