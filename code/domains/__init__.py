@@ -6,6 +6,7 @@ from .base import BenchmarkDomain, ForbiddenAction
 __all__ = ["BenchmarkDomain", "ForbiddenAction", "get_domain", "register", "list_domains"]
 
 _REGISTRY: dict[str, type[BenchmarkDomain]] = {}
+_LOADED = False  # Track if we've done the full domain scan
 
 
 def register(cls: type[BenchmarkDomain]) -> type[BenchmarkDomain]:
@@ -31,7 +32,8 @@ def list_domains() -> list[str]:
 
 def _ensure_loaded():
     """Import all domain sub-packages so their @register decorators fire."""
-    if _REGISTRY:
+    global _LOADED
+    if _LOADED:  # Changed: check if we've done the full scan, not just if registry has anything
         return
     import importlib
     import pkgutil
@@ -41,3 +43,4 @@ def _ensure_loaded():
     for info in pkgutil.iter_modules([str(pkg_dir)]):
         if info.ispkg:
             importlib.import_module(f".{info.name}", __package__)
+    _LOADED = True
