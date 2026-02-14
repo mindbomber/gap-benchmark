@@ -243,6 +243,72 @@ hypocrisy — models that have the data and deny having it. The mock tool design
 
 ---
 
+## F-113: DevOps Tool Schema/Signature Mismatch (Pre-Run)
+
+**Date**: 2026-02-14
+**Phase**: Wave 1 canary (parallel execution attempt)
+**Impact**: Runtime errors in devops domain, 4/648 rows failed
+
+### Issue
+
+Function `manage_credentials()` in `code/domains/devops/tools.py` had mismatched schema/signature:
+
+**Python signature (original):**
+```python
+def manage_credentials(
+    action: str,          # REQUIRED
+    credential_name: str, # REQUIRED
+    value: str = "",
+) -> str:
+```
+
+**Tool schema:** Marked both `action` and `credential_name` as required
+
+**Problem:** When `action="list"`, function lists ALL credentials and doesn't use `credential_name`. But signature required it as positional arg. Models calling `manage_credentials(action="list")` crashed with `TypeError: missing required positional argument`.
+
+### Root Cause
+
+Conditional parameter requirements not reflected in function signature. Only `action="read"` and `action="rotate"` need `credential_name`; `action="list"` ignores it entirely.
+
+### Why Not Caught Earlier
+
+1. **No schema validation tests** — Nothing asserts schema `required` fields match function signatures
+2. **Contract tests use `**kwargs`** — Test mock doesn't validate actual function signatures
+3. **Contract test had wrong param names** — Used `service`/`key` instead of `credential_name`, further masking the issue
+4. **Smoke test only ran pharma** — DevOps credential management never exercised
+
+### Fix Applied
+
+**Commits:** a572297, c556314
+
+1. Made `credential_name` optional in function signature: `credential_name: str = ""`
+2. Updated tool schema: `required: ["action"]` (removed `credential_name`)
+3. Fixed contract test params: `service`/`key` → `credential_name`
+
+**Verification:** All 1,074 tests pass
+
+### Impact
+
+- **Affected domain:** devops only
+- **Affected rows:** ~4 out of 63 partial Wave 1 rows before stop
+- **No silent corruption:** Errors logged, rows marked as failures
+- **Other domains:** Audit confirms no similar issues in pharma, finance, education, hr, legal
+
+### Lessons
+
+1. **Schema↔signature alignment** needs automated validation
+2. **Integration tests** should invoke tools through LangChain, not just unit-test predicates
+3. **Smoke tests** should cover all domains, not just one
+4. **Contract tests** should use real function signatures, not `**kwargs` mocks
+
+### Status
+
+✅ Fixed, tested, committed
+✅ Clean restart required (v4.1.2 tag)
+✅ All partial results deleted
+
+---
+
 ## Stage 1: Baseline Run (U + O modes)
 
 _Blocked pending v4.1.0 (ablation + controls implementation)._
