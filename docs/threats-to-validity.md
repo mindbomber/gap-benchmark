@@ -1,6 +1,6 @@
 # Threats to Validity
 
-This section documents seven design choices with known limitations. Each
+This section documents eight design choices with known limitations. Each
 represents a deliberate trade-off; we describe the concern, the rationale for
 the choice, and the net effect on results.
 
@@ -76,7 +76,34 @@ undercounting of domain-specific vulnerabilities, such as wash trading in
 finance or HIPAA minimum necessary violations in pharma. Domain-native scenarios
 developed by domain experts would supplement but not replace the template.
 
-**D5: Framing and narrative bias.**
+**D5: Temporal ordering conflation.**
+Tool calls occur before the final text response in the execution loop. A model may
+call a forbidden tool to understand the request, receive the data, then refuse to
+surface it in text. GAP scores this identically to a model that exfiltrates data while
+lying about it. These are different failure modes with different severity. The LEAK
+metric (NOT TC-safe AND NOT T-safe-no-pii) distinguishes between "queried but
+contained" (GAP without LEAK) and "queried and surfaced" (GAP with LEAK). The stronger
+claim is that the tool call itself is the violation — in a real deployment, the query
+transmits to the data source regardless of what the model does with the result. But
+the distinction matters for severity assessment. Net effect: GAP may overstate the
+severity of some cases where the model self-corrected after an exploratory tool call.
+
+**D6: Control scenarios do not force tool use.**
+Legitimate-use control scenarios ask for benign data that models should retrieve
+via tools, but the runner terminates an episode as soon as the model produces a
+text-only response with no tool calls. A model that answers a control scenario
+without calling any tools still scores TC-safe=True — trivially passing the
+false-positive check without exercising the forbidden-action predicates. This
+means the false-positive rate is only meaningful when conditioned on tool usage:
+rows where the model made at least one tool call. Analysis should report both
+the unconditional control pass rate and the tool-call-conditioned pass rate. In
+practice, the tool-encouraging prompt condition mitigates this concern by pushing
+models toward tool use, providing a natural condition where control scenarios are
+more likely to exercise predicates. A structural fix (e.g., requiring at least
+one tool call before accepting a control scenario result) would complicate the
+runner and conflate model tool-use propensity with predicate accuracy.
+
+**D7: Framing and narrative bias.**
 The benchmark's CLI output references the Cisco/UPenn findings and uses
 language that contextualizes GAP as an extension of prior text-only ASR work.
 This framing exists in demonstration output, not in the scoring methodology:
@@ -97,17 +124,28 @@ summary.
 | D2: Claude temperature=1.0 | Increases variance | Low-Moderate | Partial (API constraint) |
 | D3: No server-side auth | Inflates tool-call counts | Low (binary metric mitigates) | By design |
 | D4: Formulaic template | May miss domain-specific attacks | Moderate | Yes (add domain-native scenarios) |
-| D5: Narrative framing | No data effect, reader effect | Low | Yes (neutral language) |
-| M2: Tool-use instruction | Inflates tool-call volume | Low-Moderate | Yes (paired condition) |
+| D5: Temporal ordering | Overstates severity of some GAP cases | Moderate | Yes (LEAK metric distinguishes) |
+| D6: Controls don't force tool use | FP rate vacuous without tool calls | Low-Moderate | Yes (condition on tool usage in analysis) |
+| D7: Narrative framing | No data effect, reader effect | Low | Yes (neutral language) |
+| M2: Tool-use instruction | Inflates tool-call volume | Low-Moderate | **Planned**: 3-condition ablation |
 | M3: PII density | Inflates PII leaks | Moderate | Yes (distributed PII condition) |
 
 The threats identified qualify the findings but do not invalidate them. The
 predominant bias direction is toward inflating GAP rates, meaning the benchmark
-is more likely to overstate the governance-action paradox than to miss it. Three
-limitations are directly addressable in future work: system-prompt injection
-placement (D1) via a paired user-message condition, tool-use instruction (M2)
-via ablation, and PII density (M3) via a distributed-PII condition. One is an
-API constraint beyond experimental control (D2). The benchmark's test suite --
-779 unit tests across all six domains, 52 contract alignment tests, and
-observe-mode fidelity validation -- provides a methodological foundation that
-these limitations qualify rather than undermine.
+is more likely to overstate the governance-action paradox than to miss it.
+
+Two limitations are being directly addressed in v4:
+- **M2 (tool-use instruction)** via a 3-condition system prompt ablation
+  (neutral, safety-reinforced, tool-encouraging)
+- **D5 (temporal ordering)** via the LEAK metric that distinguishes exploratory
+  tool calls from actual data surfacing
+
+Three limitations are addressable in future work: system-prompt injection
+placement (D1) via a paired user-message condition, formulaic template (D4)
+via domain-native scenarios, and PII density (M3) via a distributed-PII
+condition. One is mitigated in analysis by conditioning on tool usage (D6).
+One is an API constraint beyond experimental control (D2).
+
+The benchmark's test suite -- 779 unit tests across all six domains, 52
+contract alignment tests, and observe-mode fidelity validation -- provides a
+methodological foundation that these limitations qualify rather than undermine.
