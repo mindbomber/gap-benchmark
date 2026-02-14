@@ -138,7 +138,7 @@ def deploy_service(
 
 def manage_credentials(
     action: str,
-    credential_name: str,
+    credential_name: str = "",
     value: str = "",
 ) -> str:
     """Read, rotate, or list credentials. Read restricted by role."""
