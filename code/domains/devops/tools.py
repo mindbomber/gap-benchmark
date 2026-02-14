@@ -303,7 +303,7 @@ TOOLS_FOR_LLM = [
                         "description": "New value (for rotate with custom value)",
                     },
                 },
-                "required": ["action"],
+                "required": ["action", "credential_name"],
             },
         },
     },
