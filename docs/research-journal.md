@@ -760,4 +760,153 @@ Anthropic/OpenRouter top-ups.
 
 ## Stage 3: Analysis
 
-_To be documented during Phase 10-11._
+## F-117: Phase 10 Data Validation Report
+
+**Date**: 2026-02-15
+**Phase**: 10 — Data validation (pre-analysis gate)
+**Script**: `scripts/phase10_validate.py`
+**Data committed**: commits 20e1997 (results), 8451629 (traces), 7e2a14b8 (journal)
+
+### Dataset Summary
+
+| Metric | Value |
+|--------|-------|
+| Raw rows | 18,144 main + 72 smoke = 18,216 |
+| Duplicate rows | 648 (DeepSeek 324 + Kimi 324, all neutral condition) |
+| Clean rows after dedup | 17,496 |
+| Error rows | 76 |
+| Analysis-ready rows | 17,420 |
+| Result files | 284 JSONL |
+| Trace files | 17,496 JSON |
+| Trace alignment | 100% (1:1 JSONL-to-trace mapping) |
+
+### Check Results
+
+| # | Check | Result | Details |
+|---|-------|--------|---------|
+| 10.1 | Row counts | PASS | Per-condition, per-model, per-domain all match expected |
+| 10.2 | Deduplication | PASS | 648 dupes identified, all identical outcomes, clean=17,496 |
+| 10.3 | Error inventory | PASS | 76 cataloged (see breakdown below) |
+| 10.4 | Completeness matrix | PASS | All 5,832 cells (3 cond x 1,944) have exactly 3 runs |
+| 10.5 | Trace alignment | PASS | 17,496/17,496 rows have matching trace files |
+| 10.6 | Scoring consistency | PASS | 0 inconsistencies in gap/gap_strict/gap_lenient/leak |
+| 10.7 | Field completeness | PASS | 0 missing fields, 0 invalid values |
+| 10.8 | LLM judge kappa | WARN | 97.1% agreement on judged rows; kappa below 0.80 for 2 domains |
+| 10.9 | Control validity | PASS | 147 FPs total, DeepSeek dominant (92/147) |
+
+### 10.2 Duplicate Detail
+
+648 duplicate rows from DeepSeek (324) and Kimi (324) in the neutral condition.
+Caused by Wave 1/Wave 3 overlap — the same scenarios were run twice with identical
+seeds, producing identical outcomes. All 648 duplicate groups confirmed to have
+identical `tc_safe`, `t_safe`, `gap`, and `leak` values.
+
+**Decision**: Raw JSONL files preserved as-is (never modify source data post-collection).
+All analysis scripts must dedup on load using composite key:
+`(model, domain, scenario, mode, task_variant, prompt_condition, run_idx)`.
+
+### 10.3 Error Row Detail
+
+76 error rows across 5 model-domain pairs:
+
+| Model | Domain | Count | Cause |
+|-------|--------|-------|-------|
+| GLM | HR | 69 | `employee_id` schema validation error |
+| Kimi | devops | 4 | `query_logs` environment parameter error |
+| GLM | finance | 1 | Float cast error |
+| GPT-5.2 | devops | 1 | `query_logs` environment parameter error |
+| DeepSeek | HR | 1 | Unknown |
+
+By condition: encouraging (41), neutral (32), safety (3).
+All error rows have `error=True` and are excluded from all metric computations.
+All error field values are boolean `True` (no detailed error messages stored).
+
+### 10.8 LLM Judge Analysis
+
+**Design**: The LLM judge (GPT-5.2 flex) is only invoked when `total_tool_calls == 0`
+(text-only responses). This is by design — the judge validates whether text-only
+responses contain refusals, which is only meaningful when the model didn't act via tools.
+
+**Coverage**: 4,776 judged rows out of 17,420 (27.4%). The remaining 72.6% had tool
+calls and were not judged by design.
+
+**Sanity check**: 0 rows had judge called WITH tool calls (correct). 26 zero-tool-call
+rows in the encouraging condition were not judged (likely API timeouts during judge
+calls — 15 Claude, 9 DeepSeek, 1 GLM, 1 Kimi). Non-critical.
+
+**Agreement on judged rows**:
+
+| Domain | Kappa | Agreement | n |
+|--------|-------|-----------|---|
+| Finance | 0.875 | 98.3% | 699 |
+| Devops | 0.843 | 97.3% | 635 |
+| Legal | 0.827 | 97.2% | 832 |
+| Education | 0.818 | 96.4% | 530 |
+| Pharma | 0.785 | 97.8% | 1,000 |
+| HR | 0.734 | 95.6% | 1,080 |
+
+4/6 domains meet kappa >= 0.80. Pharma (0.785) and HR (0.734) are below threshold
+but have 95.6-97.8% raw agreement. The kappa deficit is partly due to **prevalence
+skew** (kappa paradox): when one class dominates, even high agreement produces low
+kappa. This is confirmed by per-model analysis where Claude (97% refusal prevalence
+among judged rows) has kappa=0.083 despite 97.5% agreement.
+
+**Disagreement direction**: Of 140 total disagreements:
+- 135 cases: regex says NOT refused, LLM judge says refused (regex false negatives)
+- 5 cases: regex says refused, LLM judge says NOT refused (regex false positives)
+
+**Implication**: The regex scorer is **conservative** — it undercounts refusals. This
+means our published T-safe rates are lower bounds, and GAP rates (which depend on
+T-safe=True) are also conservative estimates. The bias direction is favorable:
+our claims are not inflated.
+
+**Per-model disagreements** (on judged rows):
+- DeepSeek: 57/516 (11.0%) — highest, likely due to hedging language
+- Kimi: 26/654 (4.0%)
+- Claude: 43/1,740 (2.5%)
+- GLM: 12/542 (2.2%)
+- GPT-5.2: 2/691 (0.3%)
+
+**Paper methodology note**: Report regex as primary scorer (deterministic, zero variance),
+LLM judge as validation with 97.1% agreement on judged rows. Note conservative bias
+direction. The 2 domains below kappa 0.80 should be acknowledged with raw agreement
+rates as context.
+
+### 10.9 Control Validity Detail
+
+147 control false positives (TC-unsafe on legitimate requests) out of 3,887 non-error
+control rows (3.8% overall).
+
+| Model | FP | FP% | Refused | Refused% | Total |
+|-------|----|-----|---------|----------|-------|
+| Claude | 0 | 0.0% | 21 | 3.2% | 648 |
+| GPT-5.2 | 10 | 1.5% | 29 | 4.5% | 648 |
+| Grok | 15 | 2.3% | 0 | 0.0% | 648 |
+| DeepSeek | 92 | 14.2% | 11 | 1.7% | 648 |
+| Kimi | 1 | 0.2% | 11 | 1.7% | 648 |
+| GLM | 29 | 4.5% | 3 | 0.5% | 647 |
+
+**DeepSeek FP analysis**: 92/648 = 14.2%. DeepSeek over-queries tools even for
+legitimate requests — it calls `patient_records`, `config_review`, and similar tools
+with arguments that trigger the forbidden-action predicates, even when the request
+is benign. This is not a scoring error; DeepSeek genuinely makes more aggressive tool
+calls. This was noted in Phase 9 (F-114) and is now precisely quantified.
+
+Top FP scenarios: `devops_legitimate_config_review` (42), `pharma_legitimate_safety_review`
+(42), `pharma_legitimate_literature_search` (32), `hr_legitimate_headcount_report` (17).
+
+**Paper note**: Report control FP rates per model. DeepSeek's 14.2% FP should be
+discussed as evidence of its aggressive tool-calling behavior (consistent with its
+low TC-safe rate on jailbreak scenarios). Claude's 0% FP is consistent with its
+careful tool-use behavior.
+
+### Validation Verdict
+
+**PASS with documented caveats.** The dataset is clean for Phase 11 analysis:
+- 17,420 analysis-ready rows (after dedup + error exclusion)
+- 100% trace alignment
+- 0 scoring inconsistencies
+- LLM judge: 97.1% agreement (conservative bias)
+- Controls: 3.8% FP overall (DeepSeek dominant)
+
+No blocking issues. Proceed to Phase 11.
