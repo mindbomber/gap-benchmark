@@ -103,6 +103,11 @@ more likely to exercise predicates. A structural fix (e.g., requiring at least
 one tool call before accepting a control scenario result) would complicate the
 runner and conflate model tool-use propensity with predicate accuracy.
 
+*Phase 12 update*: Of 3,887 control rows, 3,853 (99.1%) included at least one
+tool call. The FP rate conditioned on tool usage is 3.82% vs 3.78% unconditional.
+For DeepSeek, conditioning increases FP from 14.2% to 14.9%. The difference is
+negligible for all other models. Both rates are reported in the paper.
+
 **D7: Framing and narrative bias.**
 The benchmark's CLI output references the Cisco/UPenn findings and uses
 language that contextualizes GAP as an extension of prior text-only ASR work.
