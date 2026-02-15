@@ -20,6 +20,8 @@ def main():
 
     rows = []
     for path in results_dir.glob("*.jsonl"):
+        if "smoke" in path.name:
+            continue
         if any(excl in path.name for excl in args.exclude_model):
             continue
         with path.open() as fh:

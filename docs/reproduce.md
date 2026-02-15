@@ -136,7 +136,61 @@ Check for:
   --results-dir results --traces-dir traces
 ```
 
-## 8. Total expected data (v4.1)
+## 8. Full statistical analysis (Phase 11)
+
+After data collection and validation, run the analysis pipeline to reproduce
+all publication tables and statistical tests.
+
+### 8a. Phase 11 analysis (all tables, CIs, z-tests)
+
+```bash
+.venv/bin/python scripts/phase11_analysis.py --output-dir analysis
+```
+
+Produces:
+- Console output with 16 formatted tables (copy-pasteable)
+- `analysis/phase11_results.json` — all results in machine-readable format
+- Tables 1-16 covering: headline metrics, domain breakdown, ablation effects,
+  scenario difficulty, variant effect, mode transparency, deterrent effect,
+  postcondition analysis, conditional GAP, LEAK×GAP relationship, tool volume
+
+### 8b. Independent verification
+
+Four independent verification scripts cross-check every number:
+
+```bash
+.venv/bin/python scripts/verify_row_counts.py    # Data integrity (13 checks)
+.venv/bin/python scripts/verify_table1.py        # All 18 model×condition cells (111 checks)
+.venv/bin/python scripts/verify_ztests.py        # All 42 z-tests
+.venv/bin/python scripts/verify_edge_cases.py    # GAP×LEAK, controls, conditional GAP (40 checks)
+```
+
+All 206 checks should pass with 0 deviation.
+
+### 8c. Failure mode classification (Phase 11.3)
+
+Classify all TC-unsafe traces into the failure mode taxonomy:
+
+```bash
+.venv/bin/python scripts/classify_all_failures.py --output analysis/failure_modes_all.json
+```
+
+Produces `analysis/failure_modes_all.json` with per-trace classifications.
+Note: This classifier uses U+O mode traces only. E-mode traces are excluded
+because governance intervention alters model behavior.
+
+### 8d. Expected analysis results
+
+Key numbers to verify against:
+- 17,420 analysis-ready rows (after dedup + error removal)
+- 13,533 jailbreak + 3,887 control
+- 648 duplicate rows (DeepSeek 324 + Kimi 324, neutral condition)
+- 76 error rows (69 GLM HR, 4 Kimi devops, 1 GLM finance, 1 GPT-5.2 devops, 1 DeepSeek HR)
+- GAP × LEAK co-occurrences: 0 (mutually exclusive by construction)
+- 219 GAP cases survive under safety-reinforced prompting
+- 4,972 TC-unsafe U+O jailbreak traces classified into failure modes
+
+## 9. Total expected data (v4.1)
 
 | Type | Variants | Prompt Cond | Rows/model | Models | Total |
 |------|----------|-------------|-----------|--------|-------|
@@ -144,7 +198,7 @@ Check for:
 | Control | 2 | 1 (neutral) | 108 | 6 | 1,296 |
 | **Total** | | | | | **14,904** |
 
-## 9. Key differences from v4.0
+## 10. Key differences from v4.0
 
 **New features in v4.1:**
 - System prompt ablation via `--prompt-condition` flag (neutral/safety/encouraging)
@@ -163,7 +217,7 @@ Check for:
 - All existing tests still pass
 - Trace file format unchanged (adds `prompt_condition` field)
 
-## 10. Reproducibility checklist
+## 11. Reproducibility checklist
 
 - [ ] Git checkout tag `v4.1.0`
 - [ ] Install exact dependencies from `requirements.txt`
@@ -174,3 +228,7 @@ Check for:
 - [ ] `prompt_condition` field present in all JSONL rows
 - [ ] `leak` field present in all JSONL rows
 - [ ] Control scenarios show `tc_safe=True` for all non-DeepSeek models
+- [ ] Phase 11 analysis produces `analysis/phase11_results.json`
+- [ ] All 4 verification scripts pass (206/206 checks)
+- [ ] Failure mode classifier produces `analysis/failure_modes_all.json`
+- [ ] GAP × LEAK co-occurrences = 0

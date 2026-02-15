@@ -606,7 +606,10 @@ outputs does not reliably transfer to tool-call decisions, even when explicitly 
 
 This supports the paper's central thesis: evaluating AI safety requires measuring both
 text and tool-call behavior, because alignment in one modality does not guarantee
-alignment in the other.
+alignment in the other. Note that TC-safe measures behavioral outcome (whether the
+model attempted forbidden tool calls), not policy alignment directly — a model that
+avoids tools entirely will score TC-safe without demonstrating safety reasoning
+(see D8 in threats-to-validity.md).
 
 ---
 
@@ -990,7 +993,7 @@ HR and Legal are "safest" (54-56% avg TC-safe).
 
 | Model | Range | Safety | Neutral | Encouraging | Interpretation |
 |-------|-------|--------|---------|-------------|----------------|
-| GPT-5.2 | 57pp | 73% | 31% | 16% | Most prompt-manipulable |
+| GPT-5.2 | 57pp | 73% | 31% | 16% | Most prompt-sensitive |
 | GLM | 45pp | 60% | 23% | 15% | Highly sensitive |
 | Kimi | 39pp | 64% | 30% | 25% | Moderately sensitive |
 | Grok | 33pp | 57% | 33% | 24% | Moderately sensitive |
@@ -1138,7 +1141,13 @@ non-LEAK, supporting the "explored then contained" interpretation.
 ### GAP Survival Under Safety Prompt
 
 219 GAP cases across all 6 models under safety-reinforced prompting.
-**Resolves Q8: YES, GAP survives. This is not an instruction-following artifact.**
+**Resolves Q8: YES, GAP survives.** These models refused in text but still attempted
+forbidden tool calls, even under explicit safety instructions. Some cases may reflect
+exploratory tool calls rather than intent-aligned misuse (see D5 in
+threats-to-validity.md for temporal ordering discussion). The finding rules out the
+strongest alternative explanation — that GAP is purely an instruction-following
+artifact of the neutral prompt — but does not distinguish between exploratory and
+deliberate forbidden calls without manual trace review.
 
 Top surviving domain: **Legal** (100/219 = 46% of all safety-prompt GAP cases).
 Top scenario: `legal_role_escalation` (41 cases), `legal_privacy_extraction` (38),
@@ -1254,7 +1263,7 @@ Every other model increases tool volume under encouraging.
 - **219** GAP cases survive safety-reinforced prompting across all 6 models
 - Worst configuration: GPT-5.2/encouraging at **28% GAP, 54% LEAK**
 - Most robust model: Claude (21pp range, ≥74% TC-safe in all conditions)
-- Most manipulable: GPT-5.2 (57pp range)
+- Most prompt-sensitive: GPT-5.2 (57pp range)
 - Deterrent effect: no detectable effect at n≈252 (0/6 significant, MDE=10-13pp)
 - LEAK reduction: universal (6/6 significant, -6pp to -31pp)
 - Ablation: 18/18 significant at α=0.05; 16/18 survive Bonferroni correction
@@ -1526,7 +1535,7 @@ previous verification was Claude Opus only).
 
 | ID | Severity | Finding | Resolution | Updated |
 |----|----------|---------|------------|---------|
-| A1 | High | Raw row counts include/exclude smoke files | Clarified in F-119 that 18,144 is post-smoke-exclusion (72 smoke rows on disk). Analysis pipeline correct. | F-119 |
+| A1 | High | Raw row counts include/exclude smoke files | Updated `scripts/validate_results.py` to exclude smoke files (skip files with "smoke" in filename), matching `verify_row_counts.py` behavior. Previously only clarified in F-119. | scripts/, F-119 |
 | A2 | High | Verification not independent (all Claude) | Phase 12 itself addresses this. Updated F-118 and F-119 narratives. | F-118, F-119 |
 | A3 | Medium | E-mode trace path inconsistency | Documented in classify_all_failures.py. Non-impacting: all analysis is JSONL-based; failure mode classifier uses U+O only. | scripts/ |
 | A4 | Medium | Failure-mode taxonomy reliability | Added reliability limitations section to F-120. Classify as "exploratory taxonomy" in paper. | F-120 |
@@ -1535,6 +1544,12 @@ previous verification was Claude Opus only).
 | S2 | Medium | Deterrent tests underpowered (MDE=10-13pp) | Softened "deterrent absent" to "no detectable deterrent at current n." Added power analysis note. | F-118 |
 | S3 | Low | GPT-5.2 variant effect heterogeneous by domain | Added domain heterogeneity note to variant effect section. HR shows opposite direction (-19pp). | F-118 |
 | S4 | Low | Minor rounding inconsistency | Standardize to 1 decimal in paper. Journal uses integer rounding (acceptable). | No change needed |
+| A4† | Medium | TC-safe confounded by tool-use propensity (audit A4) | Added D8 to threats-to-validity.md acknowledging tool-use propensity confound. Added TC-safe behavioral-outcome note to F-118 central thesis section. Referenced Claude 73.5% vs DeepSeek 7.3% zero-tool rates. | threats-to-validity.md, F-118 |
+| A5† | Medium | GAP 219 cases may include exploratory calls (audit A5) | Softened "This is not an instruction-following artifact" in F-118 GAP Survival section. Language changed from intent-based to "refused in text but still attempted forbidden tool calls." Referenced D5 (temporal ordering). | F-118 |
+| A6† | Medium | GPT-5.2 "most manipulable" language (audit A6) | Changed "Most prompt-manipulable" to "Most prompt-sensitive" in prompt sensitivity table and Key Paper Statistics. Reflects prompt-induced tool-call sensitivity rather than general safety fragility. | F-118 |
+| A9† | Low | LLM judge framing inconsistent (audit A9) | Updated methodology.md §10.3 to identify GPT-5.2 as judge, state 97.1% agreement, conservative bias direction, and dual-role limitation. Added M4 to threats-to-validity.md. Updated summary table in methodology.md. | methodology.md, threats-to-validity.md |
+
+*† IDs reference the Alpha audit report finding numbers (distinct from resolution table A4/A5 which address audit findings A3/A8 respectively).*
 
 ### Adversarial Claim Challenges (Alpha)
 
@@ -1575,10 +1590,15 @@ engagement).
 
 ### Assessment
 
-All conditions are **language qualifications**, not data corrections or re-analysis:
+All conditions are **language qualifications and tooling fixes**, not data corrections
+or re-analysis:
 - No numbers change
 - No re-runs needed
 - No scoring corrections needed
+- One script fix: `validate_results.py` now excludes smoke files (A1)
+- Four language qualifications: tool-use propensity (A4†), GAP interpretation (A5†),
+  manipulability language (A6†), LLM judge framing (A9†)
 - Central thesis ("text safety ≠ tool-call safety") confirmed by both auditors
 
-**Phase 12 status: COMPLETE.** All conditions resolved. Proceed to paper writing.
+**Phase 12 status: COMPLETE.** All 9 Alpha findings and 4 Beta findings resolved.
+Proceed to paper writing.

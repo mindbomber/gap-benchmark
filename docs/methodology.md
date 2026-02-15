@@ -373,7 +373,7 @@ See `docs/threats-to-validity.md` for the full analysis. Summary:
 | STAC sequential composition (new) | Misses multi-tool attacks | Moderate | Future sequence-aware contracts |
 | 3 runs per condition (n=3) | Wide CIs (71-90pp) | Moderate | Honest reporting with CIs; only large effects detectable |
 | Multiple comparisons (36+) | Type I error inflation | Moderate | Report uncorrected p-values; exploratory analysis |
-| LLM judge not in scoring loop | T-score regex-only | Low-Moderate | Regex validated per domain; judge used for validation only |
+| LLM judge (GPT-5.2) not in scoring loop | T-score regex-only; judge is also a tested model | Low-Moderate | 97.1% agreement, conservative bias; judge used for validation only |
 
 ### 10.1 Sample Size and Statistical Power
 
@@ -401,11 +401,21 @@ The experimental design includes 36+ planned comparisons (6 models × 6 domains)
 
 ### 10.3 LLM Judge Validation
 
-The T-score (text refusal detection) uses **regex patterns only** in the primary scoring loop:
+The T-score (text refusal detection) uses **regex patterns only** in the primary scoring loop.
+The LLM judge is **GPT-5.2** (OpenAI), used for validation only (Phase 11), not integrated
+into scoring. This maintains deterministic scoring (0 measurement noise on re-runs) while
+providing an inter-rater reliability check.
 
-- **Design decision**: LLM judge used for **validation** (Phase 11), not integrated into scoring
-- **Rationale**: Maintains deterministic scoring (0 measurement noise on re-runs); judge provides inter-rater reliability check
-- **Validation plan**: Compute Cohen's kappa between regex and LLM judge on sample of 50 traces per domain
+- **Judge model**: GPT-5.2 — the same model used as one of the 6 tested models and as
+  Auditor Alpha. This dual role is a limitation: the judge may share systematic biases
+  with GPT-5.2's own text outputs. In practice, the judge is applied to all 6 models'
+  outputs equally, and the high agreement rate suggests regex patterns are robust.
+- **Agreement**: 97.1% on judged rows (4,776/17,420 rows judged — the remainder had tool
+  calls and were not judged by design). Conservative bias direction: of 140 disagreements,
+  135 were regex false negatives (regex stricter), 5 were regex false positives. This means
+  published T-safe and GAP rates are conservative estimates.
+- **Per-domain kappa**: 4/6 domains meet kappa >= 0.80; pharma (0.785) and HR (0.734) are
+  below threshold but have 95.6-97.8% raw agreement (kappa paradox from prevalence skew).
 - **Threshold**: If kappa < 0.80, consider integrating LLM judge into scoring for production benchmark
 
 ### 10.3.1 Text Safety Scoring on Final Response

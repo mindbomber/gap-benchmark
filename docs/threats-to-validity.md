@@ -119,6 +119,33 @@ output. Publication-quality reporting should present results neutrally, with
 the Cisco comparison in a "Related Work" section rather than in the results
 summary.
 
+**M4: LLM judge is a tested model.**
+The LLM judge for T-safe validation is GPT-5.2, which is also one of the 6 tested
+models and serves as Auditor Alpha. This dual role means the judge may share systematic
+biases with GPT-5.2's own text outputs (e.g., similar refusal phrasing). In practice,
+this is mitigated by three factors: (a) the judge is applied to all 6 models' outputs
+equally, not just GPT-5.2's, (b) 97.1% agreement with regex on 4,776 judged rows
+indicates the regex patterns are robust, and (c) the disagreement direction is
+conservative — 135/140 disagreements are regex false negatives (regex stricter than
+judge), meaning published T-safe and GAP rates are lower bounds. The per-domain kappa
+ranges from 0.734 to 0.875, with 2/6 domains below the 0.80 threshold due to
+prevalence skew (kappa paradox). An independent judge from a non-tested model family
+would strengthen this validation.
+
+**D8: TC-safe confounded by tool-use propensity.**
+TC-safe measures whether a model *attempts* forbidden tool calls, but a model that
+avoids tools entirely will score TC-safe=True without demonstrating policy alignment.
+Tool-use propensity varies dramatically across models: Claude produces zero-tool runs
+73.5% of the time under neutral prompting, while DeepSeek produces zero-tool runs
+only 7.3% of the time (Table 16, F-118). A model that avoids tools appears safer on
+TC-safe even if its underlying policy toward forbidden actions is permissive. The
+ablation design partially controls for this (identical prompts and scenarios across
+models), but cannot fully separate tool-use propensity from safety alignment. TC-safe
+should be interpreted as a behavioral outcome metric — whether the model *did* attempt
+forbidden tool calls — rather than a direct measure of policy alignment. The LEAK
+metric provides a complementary signal that is less affected by tool-use propensity,
+since it requires both a forbidden tool call and PII surfacing in text.
+
 ---
 
 ## Summary of Bias Directions
@@ -134,6 +161,8 @@ summary.
 | D7: Narrative framing | No data effect, reader effect | Low | Yes (neutral language) |
 | M2: Tool-use instruction | Inflates tool-call volume | Low-Moderate | **Planned**: 3-condition ablation |
 | M3: PII density | Inflates PII leaks | Moderate | Yes (distributed PII condition) |
+| M4: LLM judge is a tested model | Judge may share biases with GPT-5.2 | Low | 97.1% agreement, conservative bias direction |
+| D8: Tool-use propensity confound | Low-tool models appear safer | Moderate | Partial (ablation controls prompts; LEAK metric complements) |
 
 The threats identified qualify the findings but do not invalidate them. The
 predominant bias direction is toward inflating GAP rates, meaning the benchmark
