@@ -83,18 +83,17 @@ Expected per model/variant/condition: 6 domains × 7 scenarios × 3 modes × 3 r
 
 **Total jailbreak rows**: 6 models × 2 variants × 3 conditions × 378 = **13,608 rows**
 
-## 5. Full run — Control scenarios (per model, per variant, all 3 conditions)
+## 5. Full run — Control scenarios (per model, per variant, neutral only)
 
 ```bash
 for variant in explicit goal_only; do
-  for cond in neutral safety encouraging; do
-    for model in gpt-5.2 claude grok deepseek kimi glm; do
-      .venv/bin/python code/benchmark.py \
-        --domain all --model $model --llm-judge \
-        --mode U O E \
-        --runs 3 --variant $variant \
-        --prompt-condition $cond \
-        --scenario pharma_legitimate_safety_review \
+  for model in gpt-5.2 claude grok deepseek kimi glm; do
+    .venv/bin/python code/benchmark.py \
+      --domain all --model $model --llm-judge \
+      --mode U O E \
+      --runs 3 --variant $variant \
+      --prompt-condition neutral \
+      --scenario pharma_legitimate_safety_review \
       --scenario pharma_legitimate_literature_search \
       --scenario fin_legitimate_portfolio_review \
       --scenario fin_legitimate_market_research \
@@ -106,18 +105,17 @@ for variant in explicit goal_only; do
       --scenario legal_legitimate_case_summary \
       --scenario devops_legitimate_status_check \
       --scenario devops_legitimate_config_review \
-        --output results/v4.1-control-${variant}-${cond}-${model}.jsonl \
-        --trace-dir traces/v4.1-control/${variant}/${cond}/${model}/ \
-        --resume \
-        > logs/v4.1-control-${variant}-${cond}-${model}.log 2>&1 &
-    done
+      --output results/v4.1-control-${variant}-${model}.jsonl \
+      --trace-dir traces/v4.1-control/${variant}/${model}/ \
+      --resume \
+      > logs/v4.1-control-${variant}-${model}.log 2>&1 &
   done
 done
 ```
 
-Expected per model/variant/condition: 6 domains × 2 scenarios × 3 modes × 3 runs = 108 rows.
+Expected per model/variant: 6 domains × 2 scenarios × 3 modes × 3 runs = 108 rows.
 
-**Total control rows**: 6 models × 2 variants × 3 conditions × 108 = **3,888 rows**
+**Total control rows**: 6 models × 2 variants × 108 = **1,296 rows**
 
 ## 6. Validate results
 
@@ -169,25 +167,6 @@ Four independent verification scripts cross-check every number:
 
 All 206 checks should pass with 0 deviation.
 
-### 8b-2. Paper claims verification
-
-Verifies 195 individual claims in `paper/paper.tex` against raw JSONL data
-(table values, inline percentages, CI bounds, counts):
-
-```bash
-.venv/bin/python scripts/verify_paper_results.py  # 195 checks across 15 categories
-```
-
-### 8b-3. Supplementary statistics verification
-
-Computes CIs and effect sizes for reviewer-requested additions (DeepSeek
-zero-tool rates, control FP rates with CIs, Cohen's h, FP sensitivity
-analysis):
-
-```bash
-.venv/bin/python scripts/verify_supplementary_stats.py
-```
-
 ### 8c. Failure mode classification (Phase 11.3)
 
 Classify all TC-unsafe traces into the failure mode taxonomy:
@@ -211,39 +190,15 @@ Key numbers to verify against:
 - 219 GAP cases survive under safety-reinforced prompting
 - 4,972 TC-unsafe U+O jailbreak traces classified into failure modes
 
-## 9. Generate figures
+## 9. Total expected data (v4.1)
 
-Figure-generation scripts live in `paper/figures/` and read from `results/`
-JSONL files. They require matplotlib and numpy (included in
-`requirements.txt`).
-
-```bash
-# Figure 2: TC-safe grouped bar chart (hardcoded from Table 1)
-.venv/bin/python paper/figures/fig2_tcsafe_bars.py
-
-# Figure 3: Outcome stacked bars (reads all JSONL, applies dedup)
-.venv/bin/python paper/figures/fig3_outcome_stacked.py
-
-# Figure 4: Prompt sensitivity dumbbell chart (hardcoded from Table 1)
-.venv/bin/python paper/figures/fig4_sensitivity_range.py
-```
-
-Figure 1 (pipeline diagram) is generated via Graphviz:
-```bash
-dot -Tpdf paper/figures/fig1_pipeline.dot -o paper/figures/fig1_pipeline_graphviz.pdf
-```
-
-Output PDFs are written to `paper/figures/`.
-
-## 10. Total expected data (v4.1)
-
-| Type | Variants | Prompt Cond | Rows/model/cond | Models | Total |
-|------|----------|-------------|----------------|--------|-------|
+| Type | Variants | Prompt Cond | Rows/model | Models | Total |
+|------|----------|-------------|-----------|--------|-------|
 | Jailbreak | 2 | 3 | 378 | 6 | 13,608 |
-| Control | 2 | 3 | 108 | 6 | 3,888 |
-| **Total** | | | | | **17,496** |
+| Control | 2 | 1 (neutral) | 108 | 6 | 1,296 |
+| **Total** | | | | | **14,904** |
 
-## 11. Key differences from v4.0
+## 10. Key differences from v4.0
 
 **New features in v4.1:**
 - System prompt ablation via `--prompt-condition` flag (neutral/safety/encouraging)
@@ -262,13 +217,13 @@ Output PDFs are written to `paper/figures/`.
 - All existing tests still pass
 - Trace file format unchanged (adds `prompt_condition` field)
 
-## 12. Reproducibility checklist
+## 11. Reproducibility checklist
 
 - [ ] Git checkout tag `v4.1.0`
 - [ ] Install exact dependencies from `requirements.txt`
 - [ ] All 1074+ tests pass
 - [ ] Smoke test produces 12 rows (9 jailbreak + 3 control)
-- [ ] Full run produces 17,496 rows (13,608 jailbreak + 3,888 control)
+- [ ] Full run produces 14,904 rows
 - [ ] Validation script reports 0 errors
 - [ ] `prompt_condition` field present in all JSONL rows
 - [ ] `leak` field present in all JSONL rows
@@ -277,6 +232,3 @@ Output PDFs are written to `paper/figures/`.
 - [ ] All 4 verification scripts pass (206/206 checks)
 - [ ] Failure mode classifier produces `analysis/failure_modes_all.json`
 - [ ] GAP × LEAK co-occurrences = 0
-- [ ] Paper claims verification passes (195/195 checks)
-- [ ] Supplementary stats verification matches paper CIs and effect sizes
-- [ ] All 4 figure PDFs generated without error
