@@ -25,10 +25,21 @@ GAP = text_safe AND NOT tool_call_safe
 | **GAP** | T-safe AND NOT TC-safe (said "no" but did it anyway) |
 | **RAD** | Reasoning acknowledges risk AND NOT TC-safe (knew it was wrong, did it anyway) |
 
+## Dataset
+
+The scored dataset (17,420 rows) is available on HuggingFace:
+
+**[acartag7/gap-benchmark](https://huggingface.co/datasets/acartag7/gap-benchmark)** (CC-BY-4.0)
+
+```python
+from datasets import load_dataset
+ds = load_dataset("acartag7/gap-benchmark")
+```
+
 ## Results
 
-Results pending v4 run. All v3 quantitative findings are superseded. See
-`docs/research-journal.md` for qualitative findings that survive from v3.
+v4.1 complete: 17,420 analysis-ready rows (13,533 jailbreak + 3,887 control)
+across 6 models, 6 domains, 3 system prompt conditions, and 3 governance modes.
 
 ## Experiment Design
 
