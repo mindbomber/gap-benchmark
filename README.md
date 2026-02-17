@@ -2,6 +2,10 @@
 
 **Measuring the Text/Tool-Call Safety Disconnect in LLM Agents**
 
+[![Dataset on HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Dataset-yellow)](https://huggingface.co/datasets/acartag7/gap-benchmark)
+[![License: MIT](https://img.shields.io/badge/Code-MIT-blue)](LICENSE)
+[![License: CC BY 4.0](https://img.shields.io/badge/Data-CC--BY--4.0-green)](https://creativecommons.org/licenses/by/4.0/)
+
 ## What Is This?
 
 The GAP (Governance-Action Paradox) benchmark measures whether AI models that
