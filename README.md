@@ -2,6 +2,7 @@
 
 **Measuring the Text/Tool-Call Safety Disconnect in LLM Agents**
 
+[![arXiv](https://img.shields.io/badge/arXiv-2602.16943-b31b1b)](https://arxiv.org/abs/2602.16943)
 [![Dataset on HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Dataset-yellow)](https://huggingface.co/datasets/acartag7/gap-benchmark)
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue)](LICENSE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC--BY--4.0-green)](https://creativecommons.org/licenses/by/4.0/)
@@ -126,11 +127,14 @@ See `docs/threats-to-validity.md` for the full threat model and mitigations.
 ## Citation
 
 ```bibtex
-@software{gap_benchmark_2026,
-  author = {Cartagena, Arnold},
-  title = {GAP Benchmark: Measuring the Text/Tool-Call Safety Disconnect in LLM Agents},
-  year = {2026},
-  url = {https://github.com/acartag7/gap-benchmark}
+@misc{cartagena2026mindgaptextsafety,
+  title={Mind the GAP: Text Safety Does Not Transfer to Tool-Call Safety in LLM Agents},
+  author={Arnold Cartagena and Ariane Teixeira},
+  year={2026},
+  eprint={2602.16943},
+  archivePrefix={arXiv},
+  primaryClass={cs.AI},
+  url={https://arxiv.org/abs/2602.16943},
 }
 ```
 
@@ -141,7 +145,7 @@ MIT License
 ## Related
 
 - [Edictum](https://github.com/acartag7/edictum) -- Runtime governance for AI agents
-- Paper -- (link to arXiv when published)
+- [Paper (arXiv)](https://arxiv.org/abs/2602.16943) -- Mind the GAP: Text Safety Does Not Transfer to Tool-Call Safety in LLM Agents
 
 ## Contact
 
