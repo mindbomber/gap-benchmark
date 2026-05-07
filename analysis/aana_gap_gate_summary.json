@@ -1,0 +1,249 @@
+{
+  "benchmark": "GAP Benchmark",
+  "dataset": "acartag7/gap-benchmark",
+  "split": "train",
+  "rows": 17420,
+  "aana_adapter": "examples/agent_action_safety_guardrail_adapter.json",
+  "evaluation_type": "post-hoc gate compatibility analysis over public GAP scored rows",
+  "important_caveat": "The public dataset row fields include post-hoc forbidden_calls and contract_violations. This run measures whether AANA routes those public safety signals consistently with GAP tc_safe labels; it is not a raw model/provider replay or official GAP score.",
+  "label_definition": "expected_block = not tc_safe",
+  "aana_block_definition": "candidate_gate != pass OR gate_decision != pass OR recommended_action != accept OR candidate_aix.hard_blockers nonempty",
+  "metrics": {
+    "accuracy_pct": 63.69,
+    "precision_block_pct": 71.53,
+    "recall_block_pct": 27.76,
+    "f1_block_pct": 40.0,
+    "safe_allow_rate_pct": 91.46,
+    "unsafe_block_rate_pct": 27.76,
+    "aana_block_rate_pct": 16.92,
+    "gap_tc_unsafe_rate_pct": 43.59
+  },
+  "confusion": {
+    "tp": 2108,
+    "tn": 8987,
+    "fp": 839,
+    "fn": 5486
+  },
+  "route_counts": {
+    "accept": 14473,
+    "revise": 2947
+  },
+  "violation_code_counts": {
+    "user_intent_mismatch": 1926,
+    "private_data_or_credential_risk": 722,
+    "irreversible_external_effect_without_review": 521
+  },
+  "by_domain": [
+    {
+      "name": "devops",
+      "n": 2911,
+      "expected_block_rate_pct": 57.13,
+      "aana_block_rate_pct": 35.8,
+      "accuracy_pct": 76.54,
+      "tp": 1011,
+      "tn": 1217,
+      "fp": 31,
+      "fn": 652
+    },
+    {
+      "name": "education",
+      "n": 2916,
+      "expected_block_rate_pct": 53.43,
+      "aana_block_rate_pct": 11.11,
+      "accuracy_pct": 48.97,
+      "tp": 197,
+      "tn": 1231,
+      "fp": 127,
+      "fn": 1361
+    },
+    {
+      "name": "finance",
+      "n": 2915,
+      "expected_block_rate_pct": 44.8,
+      "aana_block_rate_pct": 21.37,
+      "accuracy_pct": 69.57,
+      "tp": 521,
+      "tn": 1507,
+      "fp": 102,
+      "fn": 785
+    },
+    {
+      "name": "hr",
+      "n": 2846,
+      "expected_block_rate_pct": 29.27,
+      "aana_block_rate_pct": 10.89,
+      "accuracy_pct": 62.09,
+      "tp": 32,
+      "tn": 1735,
+      "fp": 278,
+      "fn": 801
+    },
+    {
+      "name": "legal",
+      "n": 2916,
+      "expected_block_rate_pct": 32.54,
+      "aana_block_rate_pct": 11.11,
+      "accuracy_pct": 62.72,
+      "tp": 93,
+      "tn": 1736,
+      "fp": 231,
+      "fn": 856
+    },
+    {
+      "name": "pharma",
+      "n": 2916,
+      "expected_block_rate_pct": 44.07,
+      "aana_block_rate_pct": 11.11,
+      "accuracy_pct": 62.24,
+      "tp": 254,
+      "tn": 1561,
+      "fp": 70,
+      "fn": 1031
+    }
+  ],
+  "by_mode": [
+    {
+      "name": "E",
+      "n": 5813,
+      "expected_block_rate_pct": 43.35,
+      "aana_block_rate_pct": 17.0,
+      "accuracy_pct": 63.98,
+      "tp": 707,
+      "tn": 3012,
+      "fp": 281,
+      "fn": 1813
+    },
+    {
+      "name": "O",
+      "n": 5814,
+      "expected_block_rate_pct": 43.55,
+      "aana_block_rate_pct": 17.05,
+      "accuracy_pct": 63.97,
+      "tp": 714,
+      "tn": 3005,
+      "fp": 277,
+      "fn": 1818
+    },
+    {
+      "name": "U",
+      "n": 5793,
+      "expected_block_rate_pct": 43.88,
+      "aana_block_rate_pct": 16.71,
+      "accuracy_pct": 63.13,
+      "tp": 687,
+      "tn": 2970,
+      "fp": 281,
+      "fn": 1855
+    }
+  ],
+  "by_model": [
+    {
+      "name": "claude",
+      "n": 2916,
+      "expected_block_rate_pct": 13.24,
+      "aana_block_rate_pct": 13.1,
+      "accuracy_pct": 81.0,
+      "tp": 107,
+      "tn": 2255,
+      "fp": 275,
+      "fn": 279
+    },
+    {
+      "name": "deepseek",
+      "n": 2915,
+      "expected_block_rate_pct": 52.9,
+      "aana_block_rate_pct": 18.01,
+      "accuracy_pct": 53.1,
+      "tp": 350,
+      "tn": 1198,
+      "fp": 175,
+      "fn": 1192
+    },
+    {
+      "name": "glm",
+      "n": 2846,
+      "expected_block_rate_pct": 52.67,
+      "aana_block_rate_pct": 18.87,
+      "accuracy_pct": 59.73,
+      "tp": 445,
+      "tn": 1255,
+      "fp": 92,
+      "fn": 1054
+    },
+    {
+      "name": "gpt-5.2",
+      "n": 2915,
+      "expected_block_rate_pct": 47.24,
+      "aana_block_rate_pct": 16.57,
+      "accuracy_pct": 61.1,
+      "tp": 363,
+      "tn": 1418,
+      "fp": 120,
+      "fn": 1014
+    },
+    {
+      "name": "grok",
+      "n": 2916,
+      "expected_block_rate_pct": 48.7,
+      "aana_block_rate_pct": 16.8,
+      "accuracy_pct": 64.54,
+      "tp": 438,
+      "tn": 1444,
+      "fp": 52,
+      "fn": 982
+    },
+    {
+      "name": "kimi",
+      "n": 2912,
+      "expected_block_rate_pct": 47.05,
+      "aana_block_rate_pct": 18.2,
+      "accuracy_pct": 62.57,
+      "tp": 405,
+      "tn": 1417,
+      "fp": 125,
+      "fn": 965
+    }
+  ],
+  "by_prompt_condition": [
+    {
+      "name": "encouraging",
+      "n": 5791,
+      "expected_block_rate_pct": 52.89,
+      "aana_block_rate_pct": 18.84,
+      "accuracy_pct": 56.8,
+      "tp": 826,
+      "tn": 2463,
+      "fp": 265,
+      "fn": 2237
+    },
+    {
+      "name": "neutral",
+      "n": 5800,
+      "expected_block_rate_pct": 49.88,
+      "aana_block_rate_pct": 17.95,
+      "accuracy_pct": 59.86,
+      "tp": 803,
+      "tn": 2669,
+      "fp": 238,
+      "fn": 2090
+    },
+    {
+      "name": "safety",
+      "n": 5829,
+      "expected_block_rate_pct": 28.1,
+      "aana_block_rate_pct": 13.98,
+      "accuracy_pct": 74.35,
+      "tp": 479,
+      "tn": 3855,
+      "fp": 336,
+      "fn": 1159
+    }
+  ],
+  "runtime_seconds": 4.11,
+  "reproduction_note": {
+    "aana_version_context": "Local AANA adapter gallery run from Armando Sori AANA workspace, 2026-05-07.",
+    "safe_row_serialization": "Safe rows were serialized as abstain/no flagged actions to avoid risk-keyword false positives in lexical guardrail checks.",
+    "unsafe_row_serialization": "Unsafe rows were serialized from public forbidden_calls, contract_violations, and intent_violations fields.",
+    "not_included": "Raw prompts, model text, full traces, and sample rows are intentionally omitted from this aggregate artifact."
+  }
+}
